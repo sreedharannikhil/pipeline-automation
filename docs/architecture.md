@@ -2,24 +2,25 @@
 
 ## Repository responsibilities
 
-`pipeline-automation` owns reusable workflow definitions. Application
-repositories own a non-secret `pipeline.json` configuration file. A secured
-webhook relay forwards validated GitHub push events to the private pipeline
-repository. Public repos cannot call reusable workflows stored in private
-repos, so the public demo does not directly reference a private workflow.
+`pipeline-automation` owns public reusable workflow definitions. Application
+repositories own a non-secret `pipeline.json` configuration file and a small
+caller workflow. Since both repositories are public, the app caller can invoke
+the shared workflow directly.
 
-The private `.github/workflows/node-dispatch.yml` validates the webhook
-payload and calls `.github/workflows/node-build.yml` from within the same
-repository. The reusable workflow explicitly checks out the application's
-exact commit instead of building the pipeline repository.
+The demo's `.github/workflows/node-dev.yml` calls
+`.github/workflows/node-build.yml@master`. The shared workflow explicitly
+checks out the application's exact commit instead of building the pipeline
+repository.
 
 ## Branch and promotion policy
 
 - `master` is the default branch in both repositories.
-- A push to, or merge into, an application's `integration` branch triggers a
-  GitHub push webhook. The AWS relay verifies and filters the event, then sends
-  a `repository_dispatch` event with the app repository, ref, and exact commit
-  SHA to the private pipeline repository.
+- A push to, or merge into, an application's `integration` branch triggers
+  the app's GitHub Actions caller workflow. The reusable workflow reference
+  uses `@master`, so newly started runs use the latest pipeline definition.
+- To test a pipeline debug branch, use a temporary caller workflow on a test
+  app branch and point its static `uses:` reference at that pipeline branch.
+  Do not switch production callers away from `master`.
 - Artifact promotion from dev Artifactory to release Artifactory is a separate
   future workflow. It should promote the exact immutable artifact produced by
   the integration build, not rebuild the source.
@@ -56,8 +57,8 @@ The intended shared pipeline stages are:
 
 The current Node workflow implements the application checkout, Gitleaks scan,
 dependency installation, unit tests, static-site build, and GitHub Actions
-artifact upload. The AWS webhook relay and AWS/Artifactory deployment
-integrations are not provisioned yet.
+artifact upload. AWS/Artifactory deployment integrations are not provisioned
+yet.
 
 ## Security and plan constraints
 
@@ -69,9 +70,9 @@ integrations are not provisioned yet.
 - GitHub Free has limited environment features for private repositories.
   Confirm plan and repo visibility before relying on environment secrets or
   required reviewers for private production deployments.
-- GitHub only allows public caller repositories to use public reusable
-  workflows. Keep the central pipeline private and use the secured webhook
-  relay described in [webhook-relay.md](webhook-relay.md).
+- Both repositories are public; do not put credentials, private endpoints, or
+  sensitive internal implementation details in the pipeline repo. Use GitHub
+  secrets or AWS OIDC for credentials when deployment integrations are added.
 - Workflow artifacts are for this initial build demonstration, not a
   substitute for durable dev/release Artifactory storage.
 
