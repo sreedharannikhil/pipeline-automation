@@ -95,7 +95,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ${{ inputs.app_repository }}-${{ github.run_id }}
+          name: node-build-${{ github.run_id }}
           path: application/dist/
           if-no-files-found: error
           retention-days: 7
