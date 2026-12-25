@@ -16,11 +16,6 @@ on:
         required: false
         default: "22"
         type: string
-      app_subdirectory:
-        description: Application root within its repository
-        required: false
-        default: "."
-        type: string
 
 permissions:
   contents: read
@@ -41,7 +36,7 @@ jobs:
           fetch-depth: 0
 
       - name: Validate pipeline configuration
-        working-directory: application/${{ inputs.app_subdirectory }}
+        working-directory: application
         env:
           EXPECTED_NODE_VERSION: ${{ inputs.node_version }}
         run: |
@@ -69,7 +64,7 @@ jobs:
         with:
           node-version: ${{ inputs.node_version }}
           cache: npm
-          cache-dependency-path: application/${{ inputs.app_subdirectory }}/package-lock.json
+          cache-dependency-path: application/package-lock.json
 
       - name: Scan for leaked secrets
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
@@ -78,21 +73,21 @@ jobs:
           GITLEAKS_ENABLE_COMMENTS: "false"
 
       - name: Install dependencies
-        working-directory: application/${{ inputs.app_subdirectory }}
+        working-directory: application
         run: npm ci
 
       - name: Run unit tests
-        working-directory: application/${{ inputs.app_subdirectory }}
+        working-directory: application
         run: npm test
 
       - name: Build application
-        working-directory: application/${{ inputs.app_subdirectory }}
+        working-directory: application
         run: npm run build
 
       - name: Upload build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ${{ inputs.app_repository }}-${{ github.run_id }}
-          path: application/${{ inputs.app_subdirectory }}/dist/
+          path: application/dist/
           if-no-files-found: error
           retention-days: 7
