@@ -3,6 +3,10 @@ name: Reusable Node build
 on:
   workflow_call:
     inputs:
+      app_repository:
+        description: Application repository in owner/name format
+        required: true
+        type: string
       app_ref:
         description: Application commit SHA or ref to check out
         required: true
@@ -31,7 +35,7 @@ jobs:
       - name: Check out application source
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          repository: ${{ github.repository }}
+          repository: ${{ inputs.app_repository }}
           ref: ${{ inputs.app_ref }}
           path: application
           fetch-depth: 0
@@ -88,7 +92,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ${{ github.event.repository.name }}-${{ github.run_id }}
+          name: ${{ inputs.app_repository }}-${{ github.run_id }}
           path: application/${{ inputs.app_subdirectory }}/dist/
           if-no-files-found: error
           retention-days: 7

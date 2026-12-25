@@ -15,8 +15,8 @@ credentials and deployment contracts are configured.
   the reusable workflow.
 
 Both repositories use `master` as their default branch. The demo also has an
-`integration` branch; merging application code into `integration` triggers the
-development build through GitHub Actions.
+`integration` branch. A secured AWS webhook relay will forward integration
+pushes to the private pipeline repository.
 
 ## Getting started
 
@@ -25,13 +25,13 @@ development build through GitHub Actions.
 2. Create the public `pipeline-automation-node-demo` repository and push the
    sibling demo repository with `master` as its default branch. Push its
    `integration` branch as well.
-3. Ensure the private workflow repository is accessible to the public demo
-   repository. If GitHub prevents public repositories from using private
-   reusable workflows on the selected plan, the reusable workflow must be
-   public or the demo must be private. Do not copy secrets into the public repo.
-4. Merge a change into `integration` and verify the `Node dev build` workflow
-   installs dependencies, runs tests, builds the site, and uploads a workflow
-   artifact.
+3. Configure the AWS webhook relay described in
+   [docs/webhook-relay.md](docs/webhook-relay.md). A push to the demo app's
+   `integration` branch then triggers the private `Node dev webhook` workflow,
+   which installs dependencies, runs tests, builds the site, and uploads a
+   workflow artifact.
+4. Until the relay is configured, use the manual `repository_dispatch` smoke
+   test documented in [docs/webhook-relay.md](docs/webhook-relay.md).
 
 See [docs/architecture.md](docs/architecture.md) for branch policy, dispatch
 behavior, security constraints, and the implementation roadmap.
