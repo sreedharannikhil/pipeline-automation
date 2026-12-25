@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sreedharannikhil/pipeline-automation/blob/master/schemas/pipeline-config.schema.json",
+  "title": "Application pipeline configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "application", "build"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "application": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "runtime"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]*$"
+        },
+        "runtime": {
+          "enum": ["node"]
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodeVersion", "artifactPath"],
+      "properties": {
+        "nodeVersion": {
+          "type": "string",
+          "pattern": "^[0-9]+$"
+        },
+        "artifactPath": {
+          "const": "dist"
+        }
+      }
+    },
+    "deployment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dev": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        },
+        "production": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    }
+  }
+}

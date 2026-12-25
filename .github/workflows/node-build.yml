@@ -1,0 +1,94 @@
+name: Reusable Node build
+
+on:
+  workflow_call:
+    inputs:
+      app_ref:
+        description: Application commit SHA or ref to check out
+        required: true
+        type: string
+      node_version:
+        description: Node.js major version
+        required: false
+        default: "22"
+        type: string
+      app_subdirectory:
+        description: Application root within its repository
+        required: false
+        default: "."
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Validate, scan, test, and build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out application source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.app_ref }}
+          path: application
+          fetch-depth: 0
+
+      - name: Validate pipeline configuration
+        working-directory: application/${{ inputs.app_subdirectory }}
+        env:
+          EXPECTED_NODE_VERSION: ${{ inputs.node_version }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const config = JSON.parse(fs.readFileSync('pipeline.json', 'utf8'));
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+
+          if (config.version !== 1 || config.application?.runtime !== 'node') {
+            throw new Error('pipeline.json must declare version 1 and runtime "node"');
+          }
+          if (config.build?.nodeVersion !== process.env.EXPECTED_NODE_VERSION) {
+            throw new Error('pipeline.json build.nodeVersion must match the workflow input');
+          }
+          if (config.build?.artifactPath !== 'dist') {
+            throw new Error('pipeline.json build.artifactPath must be "dist"');
+          }
+          if (!pkg.scripts?.test || !pkg.scripts?.build) {
+            throw new Error('package.json must define test and build scripts');
+          }
+          NODE
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: ${{ inputs.node_version }}
+          cache: npm
+          cache-dependency-path: application/${{ inputs.app_subdirectory }}/package-lock.json
+
+      - name: Scan for leaked secrets
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+
+      - name: Install dependencies
+        working-directory: application/${{ inputs.app_subdirectory }}
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: application/${{ inputs.app_subdirectory }}
+        run: npm test
+
+      - name: Build application
+        working-directory: application/${{ inputs.app_subdirectory }}
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ${{ github.event.repository.name }}-${{ github.run_id }}
+          path: application/${{ inputs.app_subdirectory }}/dist/
+          if-no-files-found: error
+          retention-days: 7
