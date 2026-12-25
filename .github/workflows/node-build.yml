@@ -35,6 +35,9 @@ jobs:
           path: application
           fetch-depth: 0
 
+      - name: Log checkout completion
+        run: echo "[Pipeline] Step Check out application source Completed Successfully"
+
       - name: Validate pipeline configuration
         working-directory: application
         env:
@@ -59,12 +62,18 @@ jobs:
           }
           NODE
 
+      - name: Log configuration validation completion
+        run: echo "[Pipeline] Step Validate pipeline configuration Completed Successfully"
+
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: ${{ inputs.node_version }}
           cache: npm
           cache-dependency-path: application/package-lock.json
+
+      - name: Log Node.js setup completion
+        run: echo "[Pipeline] Step Set up Node.js Completed Successfully"
 
       - name: Install Gitleaks
         run: |
@@ -76,21 +85,36 @@ jobs:
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           echo /tmp >> "$GITHUB_PATH"
 
+      - name: Log Gitleaks installation completion
+        run: echo "[Pipeline] Step Install Gitleaks Completed Successfully"
+
       - name: Scan for leaked secrets
         working-directory: application
         run: gitleaks git --log-opts="--all"
+
+      - name: Log secret scan completion
+        run: echo "[Pipeline] Step Scan for leaked secrets Completed Successfully"
 
       - name: Install dependencies
         working-directory: application
         run: npm ci
 
+      - name: Log dependency installation completion
+        run: echo "[Pipeline] Step Install dependencies Completed Successfully"
+
       - name: Run unit tests
         working-directory: application
         run: npm test
 
+      - name: Log unit test completion
+        run: echo "[Pipeline] Step Run unit tests Completed Successfully"
+
       - name: Build application
         working-directory: application
         run: npm run build
+
+      - name: Log build completion
+        run: echo "[Pipeline] Step Build application Completed Successfully"
 
       - name: Upload build artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -99,3 +123,6 @@ jobs:
           path: application/dist/
           if-no-files-found: error
           retention-days: 7
+
+      - name: Log artifact upload completion
+        run: echo "[Pipeline] Step Upload build artifact Completed Successfully"
